@@ -1,0 +1,33 @@
+# dependencies
+node_modules/
+
+# Bun / TypeScript output
+dist/
+out/
+coverage/
+*.tsbuildinfo
+*.tgz
+
+# runtime logs and local game artifacts
+logs/
+*.log
+report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+# environment files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# caches
+.cache/
+.eslintcache
+
+# editor / OS metadata
+.idea/
+.vscode/
+.DS_Store
+
+# local tooling artifacts
+.codex
