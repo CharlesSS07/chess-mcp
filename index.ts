@@ -20,6 +20,7 @@ const game = {
   status: "active" as "active" | "finished",
   result: null as string | null,
   pending: { w: null as PendingMove | null, b: null as PendingMove | null },
+  gameNumber: 1,
 };
 
 // --- Helpers ---
@@ -83,6 +84,14 @@ function checkGameOver(): void {
   } else {
     game.result = "draw";
   }
+}
+
+function resetGame(): void {
+  game.chess = new Chess(STARTING_FEN);
+  game.status = "active";
+  game.result = null;
+  game.gameNumber += 1;
+  log("game.reset", { gameNumber: game.gameNumber, fen: STARTING_FEN });
 }
 
 function stateText(): string {
@@ -208,24 +217,28 @@ function registerTools(mcp: McpServer, color: "w" | "b") {
         checkGameOver();
         const opp = opponent(color);
 
-        // Game over after this move — notify opponent and return immediately
+        // Game over after this move — notify opponent, reset, and return
         if (game.status === "finished") {
           log("game.over", {
+            gameNumber: game.gameNumber,
             result: game.result,
             totalMoves: game.chess.history().length,
             pgn: game.chess.pgn(),
           });
+          const finalStateText = stateText();
+          const finalResult = game.result!;
           if (game.pending[opp]) {
             game.pending[opp]!.resolve(
-              `Opponent played: ${uci} (${result.san})\n\n${stateText()}`,
+              `Opponent played: ${uci} (${result.san})\n\n${finalStateText}\n\nGame ${game.gameNumber} over: ${finalResult}\nBoard has been reset — new game starting!`,
             );
             game.pending[opp] = null;
           }
+          resetGame();
           return {
             content: [
               {
                 type: "text" as const,
-                text: `You played: ${uci} (${result.san})\n\n${stateText()}`,
+                text: `You played: ${uci} (${result.san})\n\n${finalStateText}\n\nGame over: ${finalResult}\nBoard has been reset — new game starting!`,
               },
             ],
           };
@@ -291,22 +304,27 @@ function registerTools(mcp: McpServer, color: "w" | "b") {
       game.result = `${winner} wins by resignation`;
 
       const opp = opponent(color);
+      const finalResult = game.result;
       if (game.pending[opp]) {
         game.pending[opp]!.resolve(
-          `Opponent resigned. ${game.result}`,
+          `Opponent resigned. ${finalResult}\nBoard has been reset — new game starting!`,
         );
         game.pending[opp] = null;
       }
 
       log("game.over", {
-        result: game.result,
+        result: finalResult,
         reason: "resignation",
         totalMoves: game.chess.history().length,
         pgn: game.chess.pgn(),
       });
+      resetGame();
       return {
         content: [
-          { type: "text" as const, text: `You resigned. ${game.result}` },
+          {
+            type: "text" as const,
+            text: `You resigned. ${finalResult}\nBoard has been reset — new game starting!`,
+          },
         ],
       };
     },
